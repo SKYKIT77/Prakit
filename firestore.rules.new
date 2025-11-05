@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email == 'admin@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Users collection rules
+    match /users/{userId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+
+    // Trainings collection rules
+    match /trainings/{trainingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Training Members collection rules (สมาชิกที่เลือกการฝึก)
+    match /training_members/{memberId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == resource.data.memberId;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+
+    // Training History collection rules
+    match /trainingHistory/{historyId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+
+    // Training Categories collection rules
+    match /trainingCategories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Performance collection rules
+    match /performance/{performanceId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+
+    // Performance Categories collection rules
+    match /performanceCategories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Positions collection rules
+    match /positions/{positionId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Players collection rules
+    match /players/{playerId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Notifications collection rules
+    match /notifications/{notificationId} {
+      allow read, write: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+  }
+}
